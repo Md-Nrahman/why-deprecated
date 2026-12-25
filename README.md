@@ -6,6 +6,8 @@ Find out which of your dependencies causes each `npm warn deprecated` message, a
 npx why-deprecated
 ```
 
+Works with npm, pnpm and Yarn, including workspaces.
+
 `npm install` tells you that `inflight` or `glob` is deprecated, but you probably never installed those yourself. This tool shows who did. This is part of its output for Express:
 
 ```
@@ -27,11 +29,23 @@ Not fixed by any upgrade yet
 
 ## How it works
 
-1. It reads `package-lock.json` and follows each deprecated package back to your own `package.json`.
+1. It reads your lockfile and follows each deprecated package back to your own `package.json`.
 2. For each dependency it finds, it asks npm to resolve that dependency in a temporary folder: first with your current range, then with the newest release.
 3. It only suggests an upgrade if the result has no deprecated packages left.
 
-Your project is never changed, nothing is installed, and no install scripts run. The tool itself has no dependencies.
+Your project is never changed, nothing is installed, and no install scripts run.
+
+## Supported lockfiles
+
+| Package manager | Lockfile |
+| --- | --- |
+| npm 7 and newer | `package-lock.json`, `npm-shrinkwrap.json` |
+| pnpm 8 and newer | `pnpm-lock.yaml` versions 6, 9 and 13 |
+| Yarn 1 and newer | `yarn.lock` |
+
+Run it in the folder that has the lockfile. If there is more than one, `packageManager` in `package.json` decides. Without a lockfile, npm resolves your `package.json` instead.
+
+Yarn and pnpm's version 13 don't save deprecation messages, so for those the tool asks the public npm registry about each package. This can take around 20 seconds in a large project.
 
 ## Options
 
@@ -39,7 +53,7 @@ Your project is never changed, nothing is installed, and no install scripts run.
 | --- | --- |
 | `[folder]` | The project to check. The default is the current folder. |
 | `--omit-dev` | Ignore `devDependencies`. |
-| `--no-upgrades` | Only show the causes. Fast, and works offline if you have a lockfile. |
+| `--no-upgrades` | Only show the causes. Fast, and works offline if the lockfile has the messages. |
 | `--fail` | Exit with code 1 if anything is deprecated, for CI. |
 | `--json` | Print JSON. |
 
@@ -47,11 +61,10 @@ Exit code 2 means the check itself failed.
 
 ## Good to know
 
-- **It needs Node.js 20.12 or newer, and npm.**
-- **pnpm and Yarn:** their lockfiles aren't read yet. Without a `package-lock.json`, npm resolves your `package.json` instead, so versions can differ from yours, and workspace packages aren't included.
+- **It needs Node.js 20.12 or newer, and npm**, which tests the upgrades even in pnpm and Yarn projects.
 - **Each upgrade is tested on its own**, not together with your other dependencies, and your code isn't tested. Read the changelog before a major upgrade.
-- **Newer deprecations:** the messages come from your lockfile. A package deprecated after the lockfile was written may not show up.
-- **Private registries:** your project's `.npmrc` is copied to the temporary folder during a test and deleted afterwards.
+- **Newer deprecations:** when the messages come from your lockfile, a package deprecated after it was written may not show up.
+- **Private registries:** your project's `.npmrc` is copied to the temporary folder during a test and deleted afterwards. Registries from `.yarnrc.yml` aren't used, so with Yarn 2 and newer the names of private packages are sent to the public npm registry. Packages it doesn't know are listed as not checked.
 
 ## Use it from code
 

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { analyze, latestSpec } from '../src/index.js';
+import { analyze, latestSpec, refreshCommand } from '../src/index.js';
 import { report } from '../src/report.js';
 
 const dirs = [];
@@ -49,10 +49,24 @@ test('knows which specs come from a registry', () => {
   }
 });
 
+test('uses the command of the project\'s package manager', () => {
+  const chain = ['a', 'old'];
+  assert.equal(refreshCommand('npm', 'a', chain), 'npm update a old');
+  assert.equal(refreshCommand('pnpm', 'a', chain), 'pnpm update --recursive --no-save a old');
+  assert.equal(refreshCommand('yarn', 'a', chain), 'yarn upgrade a');
+  assert.equal(refreshCommand('yarn-berry', 'a', chain), 'yarn up --recursive a old');
+});
+
+test('"packageManager" decides which lockfile is read', async () => {
+  const dir = await project({ packageManager: 'pnpm@10.0.0', dependencies: { a: '1' } }, {});
+  await writeFile(join(dir, 'pnpm-lock.yaml'), "lockfileVersion: '9.0'\nimporters:\n  .: {}\n");
+  assert.equal((await analyze(dir)).lockfile, 'pnpm-lock.yaml');
+});
+
 test('suggests a lockfile refresh when the current range is already fixed', async () => {
   const { fixes } = await run({ '^1.0.0': { 'node_modules/a': { version: '1.2.0' } } });
   assert.equal(fixes[0].status, 'refresh');
-  assert.deepEqual(fixes[0].refresh, ['a', 'old']);
+  assert.equal(fixes[0].command, 'npm update a old');
 });
 
 const stillOld = {

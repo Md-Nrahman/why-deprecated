@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findDeprecated, nameFromPath, resolve } from '../src/lockfile.js';
+import { findDeprecated as find } from '../src/graph.js';
+import { nameFromPath, npmGraph, resolve } from '../src/npm-lock.js';
+
+const findDeprecated = (lock, options) => find(npmGraph(lock), options);
 
 const chains = (result, name) =>
   result.find((item) => item.name === name)?.causes.map((cause) => cause.chain.join(' > '));

@@ -1,8 +1,8 @@
 {
   "name": "why-deprecated",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Find out which of your dependencies causes each \"npm warn deprecated\" message, and which upgrade really removes it.",
-  "keywords": ["npm", "deprecated", "deprecation", "dependencies", "transitive", "lockfile", "package-lock", "upgrade", "cli"],
+  "keywords": ["npm", "deprecated", "deprecation", "dependencies", "transitive", "lockfile", "package-lock", "pnpm", "yarn", "upgrade", "cli"],
   "license": "MIT",
   "author": "Md-Nrahman",
   "repository": { "type": "git", "url": "git+https://github.com/Md-Nrahman/why-deprecated.git" },
@@ -11,5 +11,6 @@
   "exports": "./src/index.js",
   "files": ["bin", "src"],
   "engines": { "node": ">=20.12" },
+  "dependencies": { "js-yaml": "^5.6.1" },
   "scripts": { "test": "node --test" }
 }

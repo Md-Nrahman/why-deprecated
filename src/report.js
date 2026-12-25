@@ -3,13 +3,22 @@ import { styleText } from 'node:util';
 const list = (items) => items.join(', ');
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-export function report({ source, deprecated, fixes }, { color = false, upgrades = true } = {}) {
+export function report({ lockfile, deprecated, fixes, unchecked, missing }, { color = false, upgrades = true } = {}) {
   const paint = (style, text) => (color ? styleText(style, text, { validateStream: false }) : text);
-  if (deprecated.length === 0) return paint('green', 'No deprecated packages.');
-
   const out = [];
-  if (source === 'resolved') {
-    out.push('There is no package-lock.json, so these are the versions a fresh npm install would use.', '');
+  if (lockfile === null) {
+    out.push('There is no lockfile, so these are the versions a fresh npm install would use.', '');
+  }
+  if (unchecked.length > 0) {
+    const names = list(unchecked.slice(0, 5)) + (unchecked.length > 5 ? ', ...' : '');
+    out.push(`Not checked, because they are not in the public npm registry: ${names} (${unchecked.length} in total)`, '');
+  }
+  if (missing > 0) {
+    out.push(`${plural(missing, 'dependency link')} could not be found in ${lockfile}. Is it up to date?`, '');
+  }
+  if (deprecated.length === 0) {
+    out.push(paint('green', 'No deprecated packages found.'));
+    return out.join('\n');
   }
   out.push(paint('bold', plural(deprecated.length, 'deprecated package')), '');
   for (const { name, version, message, causes } of deprecated) {
@@ -29,7 +38,7 @@ export function report({ source, deprecated, fixes }, { color = false, upgrades 
   const where = (projects) => (projects.some(Boolean) ? ` (in ${list(projects.map((p) => p || 'the root'))})` : '');
 
   section('Fixed by refreshing your lockfile', of('refresh'), (fix) => [
-    `  ${paint('green', fix.name)}${where(fix.projects)}: npm update ${fix.refresh.join(' ')}`,
+    `  ${paint('green', fix.name)}${where(fix.projects)}: ${fix.command}`,
   ]);
   section('Fixed by upgrading', of('upgrade'), (fix) => [
     `  ${paint('green', fix.name)}${where(fix.projects)}: ${fix.version} -> ${fix.target}`,
